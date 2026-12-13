@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Panel — FF Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;
+  --brand:#1d4ed8;--b2:#2563eb;--ok:#059669;--ok-bg:#f0fdf4;--ok-ln:#bbf7d0;
+  --warn:#b45309;--warn-bg:#fffbeb;--warn-ln:#fde68a;--err:#dc2626;--err-bg:#fef2f2;--err-ln:#fecaca;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--bg);min-height:100vh}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+#page-login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+.lc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;width:100%;max-width:360px;box-shadow:0 20px 40px -20px rgba(15,23,42,.18)}
+.lc-logo{text-align:center;font-size:38px;margin-bottom:12px}
+.lc h2{text-align:center;font-size:20px;font-weight:700;margin-bottom:4px}
+.lc .sub{text-align:center;color:var(--muted);font-size:13.5px;margin-bottom:22px}
+.lf{margin-bottom:14px}.lf label,.fl label{display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px}
+.lf input,.fi{width:100%;padding:11px 13px;font-size:14.5px;background:#fff;border:1px solid #cbd5e1;border-radius:11px;outline:none;transition:border-color .2s,box-shadow .2s}
+.lf input:focus,.fi:focus{border-color:var(--b2);box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.lbtn{width:100%;padding:13px;border:0;border-radius:12px;font-size:15.5px;font-weight:600;color:#fff;background:linear-gradient(180deg,var(--b2),var(--brand));box-shadow:0 8px 18px -8px rgba(29,78,216,.6)}
+.lbtn:disabled{opacity:.6}
+#l-err{margin-top:11px;font-size:13.5px;color:var(--err);text-align:center;min-height:18px}
+#page-dash{display:none;min-height:100vh;flex-direction:column}
+.hdr{background:linear-gradient(135deg,#1e3a8a,var(--b2));padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr-brand{font-size:16px;font-weight:700;color:#fff}.hdr-brand small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.65);margin-top:2px}
+.hdr-right{display:flex;gap:7px}.hbtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.stat .n{font-size:21px;font-weight:700;line-height:1}.stat .l{font-size:10.5px;color:var(--muted);margin-top:3px}
+.stat.pend .n{color:var(--warn)}.stat.ok .n{color:var(--ok)}.stat.bl .n{color:var(--brand)}
+.tabbar{display:flex;gap:6px;padding:12px 12px 0;overflow-x:auto;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{flex:none;padding:9px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:500;background:var(--card);color:var(--muted);white-space:nowrap}
+.tabbar button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.tabbar .bd{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:99px;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.panel{display:none;padding:12px}.panel.on{display:block}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.sc-top{display:flex;align-items:flex-start;gap:12px}
+.sc-av{width:50px;height:50px;border-radius:50%;flex:none;background:#e8eefb;display:grid;place-items:center;font-size:20px;color:var(--muted);overflow:hidden;cursor:pointer}
+.sc-av img{width:50px;height:50px;object-fit:cover}
+.sc-meta{flex:1;min-width:0}.sc-uid{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-name{font-size:13px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-time{font-size:11.5px;color:#94a3b8;margin-top:4px}
+.sc-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-ln)}.b-warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-ln)}
+.b-err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-ln)}.b-grey{background:#f8fafc;color:#94a3b8;border:1px solid var(--line)}
+.btn{padding:9px 16px;border:0;border-radius:10px;font-size:13.5px;font-weight:600;transition:filter .15s}
+.btn-brand{background:var(--brand);color:#fff}.btn-brand:disabled{opacity:.6}
+.btn-ok{background:var(--ok);color:#fff}.btn-err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-ln)}
+.btn-ghost{background:#f1f5f9;color:var(--muted)}.btn-sm{padding:6px 11px;font-size:12.5px}
+.fw{width:100%}
+.cs{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.cs h3{font-size:14px;font-weight:600;color:#334155;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fl{margin-bottom:10px}
+.bulk-ta{width:100%;min-height:100px;padding:11px 12px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.65;border:1px solid #cbd5e1;border-radius:10px;outline:none;resize:vertical;margin-bottom:8px}
+.note{font-size:12px;color:var(--muted);margin-bottom:8px}
+.chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.chips button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chips button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.cl-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.cl-head{padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#334155}
+.cl-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #f1f5f9;flex-wrap:wrap}
+.cl-item:last-child{border-bottom:0}.cl-email{flex:1;min-width:140px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:'JetBrains Mono',monospace}.keyc{font-size:12.5px;word-break:break-all}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;color:var(--muted)}.kv b{color:var(--text);font-weight:600;text-align:right;word-break:break-all}
+.modal-bg{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.modal-bg.on{display:flex}
+.modal-box{background:var(--card);border-radius:20px;width:100%;max-width:440px;padding:22px;max-height:88vh;overflow-y:auto}
+.m-title{font-size:17px;font-weight:700;margin-bottom:14px}
+.m-sub{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.m-av{width:46px;height:46px;border-radius:50%;flex:none;background:#e8eefb;display:grid;place-items:center;overflow:hidden}.m-av img{width:46px;height:46px;object-fit:cover}
+.cr-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px;margin-bottom:12px}.cr-box-sent{background:var(--ok-bg);border-color:var(--ok-ln)}
+.cr-lbl{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--b2);margin-bottom:10px}.cr-box-sent .cr-lbl{color:var(--ok)}
+.cr-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cr-row:last-child{margin-bottom:0}
+.cr-k{font-size:12.5px;color:var(--muted);width:66px;flex:none}.cr-v{flex:1;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy-btn{padding:5px 10px;border:0;border-radius:7px;background:#dbeafe;color:var(--b2);font-size:12.5px;font-weight:600;flex:none}.copy-btn.cp{background:#d1fae5;color:var(--ok)}
+.m-warn{font-size:12.5px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-ln);border-radius:8px;padding:8px 12px;margin-bottom:14px}
+.m-foot{display:flex;gap:8px}.m-foot .btn{flex:1}
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}.empty .ei{font-size:36px;margin-bottom:10px}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;font-weight:500;z-index:9999;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}
+.toast.on{opacity:1}
+.sw{position:relative;flex:none;width:52px;height:30px}.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;z-index:2;margin:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:background .25s}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s}
+.sw input:checked+i{background:#059669}.sw input:checked+i:after{transform:translateX(22px)}
+.tgl{display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="page-login"><div class="lc"><div class="lc-logo">🔐</div><h2>Admin Panel</h2><p class="sub">FF Recovery — Staff Only</p>
+<div class="lf"><label>Email</label><input id="l-email" type="email" autocomplete="email" placeholder="Enter admin email"></div>
+<div class="lf"><label>Password</label><input id="l-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+<button class="lbtn" id="l-btn">Sign In</button><div id="l-err"></div></div></div>
+
+<div id="page-dash">
+<header class="hdr"><div class="hdr-brand">FF Recovery Admin<small id="admin-email">—</small></div><div class="hdr-right"><button class="hbtn" id="refresh-btn">↻</button><button class="hbtn" id="logout-btn">Sign Out</button></div></header>
+<div class="stats">
+ <div class="stat pend"><div class="n" id="st-ord">—</div><div class="l">Key requests</div></div>
+ <div class="stat pend"><div class="n" id="st-sub">—</div><div class="l">Recoveries</div></div>
+ <div class="stat ok"><div class="n" id="st-key">—</div><div class="l">Free keys</div></div>
+ <div class="stat bl"><div class="n" id="st-cred">—</div><div class="l">Creds</div></div>
+</div>
+<div class="tabbar" id="tabbar">
+ <button class="on" data-t="orders">💳 Key Requests<span class="bd" id="bd-ord" style="display:none">0</span></button>
+ <button data-t="subs">📋 Recoveries<span class="bd" id="bd-sub" style="display:none">0</span></button>
+ <button data-t="keys">🔑 Keys</button>
+ <button data-t="pkgs">📦 Packages</button>
+ <button data-t="users">👥 Users</button>
+ <button data-t="creds">📧 Credentials</button>
+ <button data-t="set">⚙️ Settings</button>
+</div>
+
+<div id="panel-orders" class="panel on"><div class="chips" id="ord-f"><button class="on" data-f="review">Under Review</button><button data-f="approved">Approved</button><button data-f="rejected">Rejected</button><button data-f="all">All</button></div><div id="ord-list"></div></div>
+<div id="panel-subs" class="panel">
+ <div class="cs" style="display:flex;align-items:center;justify-content:space-between;gap:14px"><div><div style="font-weight:700;font-size:14.5px">⚡ Random email &amp; password (auto)</div><div class="note" style="margin:4px 0 0">ON: every new submission automatically gets an email &amp; password from the pool after 5–10 minutes (random per member). OFF: you send manually.</div></div><label class="sw"><input type="checkbox" id="auto-on"><i></i></label></div>
+ <div class="chips" id="sub-f"><button class="on" data-f="pending">Pending</button><button data-f="sent">Sent</button><button data-f="rejected">Rejected</button><button data-f="all">All</button></div><div id="sub-list"></div></div>
+
+<div id="panel-keys" class="panel">
+ <div class="cs"><h3>Generate Active Keys</h3>
+  <div class="fl"><label>Plan name</label><input class="fi" id="k-name" placeholder="e.g. Starter"></div>
+  <div class="g2"><div class="fl"><label>Validity (days)</label><input class="fi" id="k-days" type="number" min="1" placeholder="30"></div><div class="fl"><label>Target limit</label><input class="fi" id="k-limit" type="number" min="1" placeholder="10"></div></div>
+  <div class="g2"><div class="fl"><label>Price (৳)</label><input class="fi" id="k-price" type="number" min="0" placeholder="500"></div><div class="fl"><label>How many keys</label><input class="fi" id="k-qty" type="number" min="1" max="100" value="1"></div></div>
+  <button class="btn btn-brand fw" id="k-gen">Generate keys</button>
+  <div id="k-out" style="display:none;margin-top:12px"><div class="note">New keys (copy them now — you can also see them below):</div><textarea class="bulk-ta" id="k-outta" readonly></textarea><button class="btn btn-ghost fw" id="k-copyall">Copy all</button></div>
+ </div>
+ <div class="cl-wrap" id="k-wrap" style="display:none"><div class="cl-head"><span>Keys</span><span id="k-count" style="font-weight:400;color:var(--muted)"></span></div><div id="k-list"></div></div>
+</div>
+
+<div id="panel-pkgs" class="panel">
+ <div class="cs"><h3 id="pk-title">Add Key Package</h3><input type="hidden" id="pk-id">
+  <div class="fl"><label>Package name</label><input class="fi" id="pk-name" placeholder="e.g. Pro 30 Days"></div>
+  <div class="g2"><div class="fl"><label>Validity (days)</label><input class="fi" id="pk-days" type="number" min="1"></div><div class="fl"><label>Target limit</label><input class="fi" id="pk-limit" type="number" min="1"></div></div>
+  <div class="g2"><div class="fl"><label>Price (৳)</label><input class="fi" id="pk-price" type="number" min="0"></div><div class="fl"><label>Sort order</label><input class="fi" id="pk-sort" type="number" value="1"></div></div>
+  <label class="tgl"><input type="checkbox" id="pk-active" checked> Show in “Buy Active Key”</label>
+  <div class="m-foot"><button class="btn btn-brand" id="pk-save">Save package</button><button class="btn btn-ghost" id="pk-reset">Clear</button></div>
+ </div>
+ <div class="cl-wrap" id="pk-wrap" style="display:none"><div class="cl-head"><span>Packages</span><span id="pk-count" style="font-weight:400;color:var(--muted)"></span></div><div id="pk-list"></div></div>
+</div>
+
+<div id="panel-users" class="panel"><input class="fi" id="u-q" placeholder="Search by user ID, name or email" style="margin-bottom:10px"><div id="u-list"></div></div>
+
+<div id="panel-creds" class="panel">
+ <div class="cs"><h3>Add Single Credential</h3><div class="g2"><input class="fi" id="c-email" type="email" placeholder="email@example.com"><input class="fi" id="c-pass" type="text" placeholder="password"></div><button class="btn btn-brand fw" id="c-single-btn" style="margin-top:10px">Add Credential</button></div>
+ <div class="cs"><h3>Add Bulk Credentials</h3><p class="note">Format: <code>email:password</code> — one per line</p><textarea class="bulk-ta" id="c-bulk" placeholder="user1@gmail.com:pass123&#10;user2@gmail.com:pass456"></textarea><button class="btn btn-brand fw" id="c-bulk-btn">Add All</button></div>
+ <div class="cs"><h3>Auto pool</h3><p class="note">Each credential needs a hidden “reservation” entry for auto delivery. New credentials get it automatically. Press this once if you added credentials before this update.</p><button class="btn btn-ghost fw" id="c-sync">Sync auto pool</button></div>
+ <div class="cl-wrap" id="cl-wrap" style="display:none"><div class="cl-head"><span>Credential Pool</span><span id="cl-count" style="font-weight:400;color:var(--muted)"></span></div><div id="cl-list"></div></div>
+</div>
+
+<div id="panel-set" class="panel">
+ <div class="cs"><h3>Support &amp; Payment</h3>
+  <div class="fl"><label>Support / Contact link (shown on the Contact button)</label><input class="fi" id="s-sup" placeholder="https://t.me/yourname  or  https://wa.me/8801XXXXXXXXX"></div>
+  <div class="fl"><label>bKash number (Send Money)</label><input class="fi" id="s-bk" inputmode="numeric" placeholder="01403594918"></div>
+  <div class="fl"><label>Nagad number (Send Money)</label><input class="fi" id="s-ng" inputmode="numeric" placeholder="01403593914"></div>
+  <button class="btn btn-brand fw" id="s-save">Save settings</button></div>
+</div>
+</div>
+
+<div class="modal-bg" id="modal"><div class="modal-box" id="modal-box"></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const ADMIN = 'hemelbala84@gmail.com';
+const fb = firebase.apps[0] || firebase.initializeApp({
+  apiKey:"AIzaSyB_1M-KIGLUlWfZhzjPZeykywvfGHjhLt8",
+  authDomain:"ffssrr-ee051.firebaseapp.com",
+  projectId:"ffssrr-ee051",
+  storageBucket:"ffssrr-ee051.firebasestorage.app",
+  messagingSenderId:"204784568273",
+  appId:"1:204784568273:web:11090dbbe6153fff5b02f0"
+});
+const auth = fb.auth(), db = fb.firestore();
+const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const fmt = n => new Intl.NumberFormat('en-US').format(Number(n)||0);
+const tms = x => x && x.toMillis ? x.toMillis() : (x && x.seconds ? x.seconds*1000 : 0);
+const dstr = x => tms(x) ? new Date(tms(x)).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const mask = c => c.slice(0,4)+'••••••••••'+c.slice(-4);
+let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2800); }
+function openModal(h){ $('modal-box').innerHTML=h; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); pendingSend=null; }
+$('modal').onclick=e=>{ if(e.target===$('modal')) closeModal(); };
+function copy(t,btn){ navigator.clipboard.writeText(t).then(()=>{ if(btn){ const o=btn.textContent; btn.textContent='Copied!'; btn.classList.add('cp'); setTimeout(()=>{ btn.textContent=o; btn.classList.remove('cp'); },1600);} else toast('Copied'); }); }
+function genKey(len){ const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let o=''; while(o.length<len){ const b=new Uint8Array(len*2); crypto.getRandomValues(b); for(const x of b){ if(x<248&&o.length<len) o+=A[x%62]; } } return o; }
+
+const C={orders:null,subs:null,keys:null,pkgs:null,users:null,creds:null};
+const F={ord:'review',sub:'pending'};
+let curTab='orders', pendingSend=null;
+
+/* ===== auth ===== */
+auth.onAuthStateChanged(u=>{
+  if(u && u.email===ADMIN){ $('page-login').style.display='none'; $('page-dash').style.cssText='display:flex;flex-direction:column'; $('admin-email').textContent=u.email; initAll(); }
+  else { if(u) auth.signOut(); $('page-dash').style.display='none'; $('page-login').style.display=''; }
+});
+$('l-btn').onclick=async()=>{
+  const email=$('l-email').value.trim(), pass=$('l-pass').value;
+  if(!email||!pass){ $('l-err').textContent='Please fill in all fields.'; return; }
+  $('l-btn').disabled=true; $('l-btn').textContent='Signing in...'; $('l-err').textContent='';
+  try{ await auth.signInWithEmailAndPassword(email,pass); }
+  catch(e){ const m={'auth/wrong-password':'Wrong password.','auth/user-not-found':'No account found in this Firebase project.','auth/invalid-email':'Invalid email.','auth/invalid-credential':'Invalid credentials.','auth/too-many-requests':'Too many attempts. Please wait.','auth/operation-not-allowed':'Enable Email/Password sign-in in Firebase Authentication.'}; $('l-err').textContent=m[e.code]||e.message; $('l-btn').disabled=false; $('l-btn').textContent='Sign In'; }
+};
+$('l-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') $('l-btn').click(); });
+$('logout-btn').onclick=()=>auth.signOut();
+
+/* ===== tabs ===== */
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#tabbar button').forEach(x=>x.classList.remove('on')); document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on')); b.classList.add('on'); curTab=b.dataset.t; $('panel-'+curTab).classList.add('on'); ensure(curTab); });
+document.querySelectorAll('.chips').forEach(ch=>ch.querySelectorAll('button').forEach(b=>b.onclick=()=>{ ch.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); if(ch.id==='ord-f'){ F.ord=b.dataset.f; renderOrders(); } else { F.sub=b.dataset.f; renderSubs(); } }));
+async function ensure(t){ if(t==='orders'&&!C.orders) await loadOrders(); if(t==='subs'&&!C.subs) await loadSubs(); if(t==='keys'&&!C.keys) await loadKeys(); if(t==='pkgs'&&!C.pkgs) await loadPkgs(); if(t==='users'&&!C.users) await loadUsers(); if(t==='creds'&&!C.creds) await loadCreds(); if(t==='set') await loadSettings(); }
+$('refresh-btn').onclick=async()=>{ const m={orders:loadOrders,subs:loadSubs,keys:loadKeys,pkgs:loadPkgs,users:loadUsers,creds:loadCreds,set:loadSettings}; await m[curTab](); toast('Refreshed'); };
+async function initAll(){ await Promise.all([loadOrders(),loadSubs(),loadCreds(),loadSettings()]); }
+function loadErr(id,e){ console.error(e); $(id).innerHTML='<div class="empty"><div class="ei">❌</div>Failed to load. Check Firestore rules &amp; internet.<br><small>'+esc(e.code||e.message||'')+'</small></div>'; }
+function setBadge(id,n){ const b=$(id); b.style.display=n?'':'none'; b.textContent=n; }
+
+/* ===== key requests (orders) ===== */
+async function loadOrders(){ $('ord-list').innerHTML='<div class="empty"><div class="ei">⏳</div>Loading...</div>'; try{ const s=await db.collection('keyOrders').orderBy('createdAt','desc').limit(150).get(); C.orders=s.docs.map(d=>({id:d.id,...d.data()})); renderOrders(); }catch(e){ loadErr('ord-list',e); } }
+function renderOrders(){
+  const all=C.orders||[], rev=all.filter(o=>o.status==='review').length; $('st-ord').textContent=rev; setBadge('bd-ord',rev);
+  const l=all.filter(o=>F.ord==='all'||o.status===F.ord);
+  if(!l.length){ $('ord-list').innerHTML='<div class="empty"><div class="ei">📭</div>Nothing here.</div>'; return; }
+  const bd={review:['b-warn','● Under Review'],approved:['b-ok','✓ Approved'],rejected:['b-err','✕ Rejected']};
+  $('ord-list').innerHTML=l.map(o=>{ const b=bd[o.status]||bd.review; return `<div class="sc"><div class="sc-top"><div class="sc-meta"><div class="sc-uid">${esc(o.userName)} · ID ${esc(o.userId)}</div><div class="sc-name">${esc(o.packageName)} — ${fmt(o.days)} days · limit ${fmt(o.limit)}</div><div class="sc-time">${dstr(o.createdAt)}</div></div><span class="badge ${b[0]}">${b[1]}</span></div>
+  <div style="margin-top:10px"><div class="kv"><span>Amount</span><b>৳${fmt(o.price)}</b></div><div class="kv"><span>Method</span><b>${esc(o.method)} → ${esc(o.receiverNumber)}</b></div><div class="kv"><span>Transaction ID</span><b class="mono">${esc(o.transactionId)} <button class="copy-btn" onclick="copy('${esc(o.transactionId)}',this)">Copy</button></b></div>${o.keyMasked?`<div class="kv"><span>Key</span><b class="mono">${esc(o.keyMasked)}</b></div>`:''}${o.rejectReason?`<div class="kv"><span>Reason</span><b>${esc(o.rejectReason)}</b></div>`:''}</div>
+  ${o.status==='review'?`<div class="sc-foot"><button class="btn btn-err btn-sm" onclick="openReject('order','${o.id}')">Reject</button><button class="btn btn-ok btn-sm" onclick="openApprove('${o.id}')">Approve &amp; Activate</button></div>`:''}</div>`; }).join('');
+}
+async function openApprove(id){
+  const o=C.orders.find(x=>x.id===id); if(!o) return; let warn='';
+  try{ const us=await db.collection('users').doc(o.uid).get(); const u=us.data(); if(u&&u.active&&Date.now()<tms(u.activatedAt)+Number(u.days||0)*DAY) warn='<p class="m-warn">⚠ This user still has an active plan. Approving will replace it with the new plan.</p>'; }catch(e){}
+  openModal(`<h3 class="m-title">Approve &amp; Activate</h3><div class="cr-box"><div class="kv"><span>User</span><b>${esc(o.userName)} · ${esc(o.userId)}</b></div><div class="kv"><span>Plan</span><b>${esc(o.packageName)}</b></div><div class="kv"><span>Validity</span><b>${fmt(o.days)} days</b></div><div class="kv"><span>Limit</span><b>${fmt(o.limit)}</b></div><div class="kv"><span>Paid</span><b>৳${fmt(o.price)} via ${esc(o.method)}</b></div><div class="kv"><span>TrxID</span><b class="mono">${esc(o.transactionId)}</b></div></div>${warn}<p class="note">A key is generated and bound to this user's ID. Their account activates instantly.</p><div class="m-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-ok" id="ap-go" onclick="doApprove('${id}')">Confirm</button></div>`);
+}
+async function doApprove(id){
+  const o=C.orders.find(x=>x.id===id); if(!o) return; $('ap-go').disabled=true; $('ap-go').textContent='Activating...';
+  const code=genKey(22);
+  try{
+    const b=db.batch();
+    b.set(db.collection('keys').doc(code),{name:o.packageName,days:Number(o.days),limit:Number(o.limit),price:Number(o.price),createdAt:TS(),usedBy:o.uid,usedAt:TS(),usedUserId:o.userId,source:'order',orderId:o.id,revoked:false});
+    b.update(db.collection('users').doc(o.uid),{active:true,activatedAt:TS(),days:Number(o.days),limit:Number(o.limit),used:0,plan:o.packageName,keyId:code,keyMasked:mask(code)});
+    b.update(db.collection('keyOrders').doc(id),{status:'approved',approvedAt:TS(),keyMasked:mask(code)});
+    await b.commit(); closeModal(); toast('✅ Approved — account activated'); C.keys=null; loadOrders();
+  }catch(e){ console.error(e); toast('Error: '+(e.message||e.code)); $('ap-go').disabled=false; $('ap-go').textContent='Confirm'; }
+}
+function openReject(kind,id){
+  openModal(`<h3 class="m-title">Reject ${kind==='order'?'payment':'request'}</h3><div class="fl"><label style="font-size:12.5px;font-weight:600;color:#334155">Reason (shown to the user)</label><textarea class="fi" id="rj-r" rows="3" placeholder="${kind==='order'?'Transaction not found / amount mismatch':'Details do not match'}"></textarea></div><div class="m-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-err" id="rj-go" onclick="doReject('${kind}','${id}')">Reject</button></div>`);
+}
+async function doReject(kind,id){
+  const r=($('rj-r').value||'').trim().slice(0,200); $('rj-go').disabled=true;
+  try{
+    const b=db.batch(), col=kind==='order'?'keyOrders':'submissions'; b.update(db.collection(col).doc(id),{status:'rejected',rejectReason:r,rejectedAt:TS()});
+    if(kind==='sub'){ const sub=(C.subs||[]).find(x=>x.id===id); if(sub&&sub.autoCredId&&sub.status!=='sent'){ b.set(db.collection('credQueue').doc(sub.autoCredId),{used:false,claimedBy:null,subId:null},{merge:true}); b.update(db.collection('credentials').doc(sub.autoCredId),{used:false,usedForSubmission:null}); } }
+    await b.commit(); closeModal(); toast('Rejected'); if(kind==='order') loadOrders(); else { C.creds=null; loadSubs(); loadCreds(); } }
+  catch(e){ toast('Error: '+e.message); $('rj-go').disabled=false; }
+}
+
+/* ===== recovery submissions ===== */
+async function loadSubs(){ $('sub-list').innerHTML='<div class="empty"><div class="ei">⏳</div>Loading...</div>'; try{ const s=await db.collection('submissions').orderBy('createdAt','desc').limit(150).get(); C.subs=s.docs.map(d=>({id:d.id,...d.data()})); renderSubs(); }catch(e){ loadErr('sub-list',e); } }
+function renderSubs(){
+  const all=C.subs||[], pend=all.filter(s=>s.status!=='sent'&&s.status!=='rejected').length; $('st-sub').textContent=pend; setBadge('bd-sub',pend);
+  const l=all.filter(s=>{ const st=s.status==='sent'?'sent':s.status==='rejected'?'rejected':'pending'; return F.sub==='all'||st===F.sub; });
+  if(!l.length){ $('sub-list').innerHTML='<div class="empty"><div class="ei">📭</div>Nothing here.</div>'; return; }
+  $('sub-list').innerHTML=l.map(s=>{ const sent=s.status==='sent', rej=s.status==='rejected';
+    const av=s.picBase64?`<img src="${s.picBase64}" alt="" onclick="zoom('${s.id}')">`:'👤';
+    return `<div class="sc"><div class="sc-top"><div class="sc-av">${av}</div><div class="sc-meta"><div class="sc-uid">FF UID: ${esc(s.ffUid)}</div><div class="sc-name">${esc(s.ffName)}</div><div class="sc-name">Member: ${esc(s.userName)} · ${esc(s.userId)}</div><div class="sc-time">${dstr(s.createdAt)}${s.autoCredId?` · <b style="color:#b45309">⚡ AUTO${s.sentAuto?' (delivered)':' — due '+dstr({toMillis:()=>tms(s.createdAt)+Number(s.autoDelay)*1000})}</b>`:''}</div></div><span class="badge ${sent?'b-ok':rej?'b-err':'b-warn'}">${sent?'✓ Sent':rej?'✕ Rejected':'● Pending'}</span></div>
+    <div class="sc-foot">${sent?`<button class="btn btn-ghost btn-sm" onclick="viewSent('${s.id}')">👁 View Sent</button>`:rej?`<span class="note" style="margin:0">${esc(s.rejectReason||'')}</span>`:s.autoCredId?`<button class="btn btn-err btn-sm" onclick="openReject('sub','${s.id}')">Reject &amp; release</button><button class="btn btn-brand btn-sm" onclick="sendNowAuto('${s.id}')">Send now</button>`:`<button class="btn btn-err btn-sm" onclick="openReject('sub','${s.id}')">Reject</button><button class="btn btn-brand btn-sm" onclick="openSend('${s.id}')">Send Credential →</button>`}</div></div>`; }).join('');
+}
+async function sendNowAuto(id){
+  const s=C.subs.find(x=>x.id===id); if(!s||!s.autoCredId) return; if(!confirm('Send the reserved email & password to this member right now?')) return;
+  try{ const c=(await db.collection('credentials').doc(s.autoCredId).get()).data(); await db.collection('submissions').doc(id).update({status:'sent',sentEmail:c.email,sentPassword:c.password,sentAt:TS(),sentCredentialId:s.autoCredId,sentAuto:false}); toast('✅ Sent'); loadSubs(); }
+  catch(e){ toast('Error: '+e.message); }
+}
+function zoom(id){ const s=C.subs.find(x=>x.id===id); if(!s) return; openModal(`<img src="${s.picBase64}" alt="" style="width:100%;border-radius:12px"><div class="m-foot" style="margin-top:12px"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>`); }
+function subHead(s){ const av=s.picBase64?`<img src="${s.picBase64}" alt="">`:'👤'; return `<div class="m-sub"><div class="m-av">${av}</div><div><div style="font-weight:700;font-size:14.5px">FF UID: ${esc(s.ffUid)}</div><div style="font-size:13px;color:var(--muted)">${esc(s.ffName)} · ${esc(s.userId)}</div></div></div>`; }
+async function openSend(id){
+  const sub=C.subs.find(x=>x.id===id); if(!sub) return; if(!C.creds) await loadCreds();
+  pendingSend={subId:id,mode:'pool',cred:null}; pickCred(); renderSend(sub);
+}
+function pickCred(){ const av=(C.creds||[]).filter(c=>!c.used&&(!pendingSend.cred||c.id!==pendingSend.cred.id)); if(av.length) pendingSend.cred=av[Math.floor(Math.random()*av.length)]; else if(!pendingSend.cred) pendingSend.cred=null; }
+function renderSend(sub){
+  const p=pendingSend, pool=p.mode==='pool';
+  const body = pool
+   ? (p.cred ? `<div class="cr-box"><div class="cr-lbl">Randomly assigned credential</div><div class="cr-row"><span class="cr-k">Email</span><span class="cr-v">${esc(p.cred.email)}</span><button class="copy-btn" onclick="copy('${esc(p.cred.email)}',this)">Copy</button></div><div class="cr-row"><span class="cr-k">Password</span><span class="cr-v">${esc(p.cred.password)}</span><button class="copy-btn" onclick="copy('${esc(p.cred.password)}',this)">Copy</button></div></div><button class="btn btn-ghost btn-sm" onclick="anotherCred()" style="margin-bottom:12px">🔀 Pick another</button><p class="m-warn">⚠ Confirming marks this credential as used.</p>` : `<p class="m-warn">No unused credentials in the pool. Add some in the Credentials tab, or enter one manually.</p>`)
+   : `<div class="fl"><label style="font-size:12.5px;font-weight:600">Email</label><input class="fi" id="mn-e" type="email" placeholder="email@example.com"></div><div class="fl"><label style="font-size:12.5px;font-weight:600">Password</label><input class="fi" id="mn-p" placeholder="password"></div>`;
+  openModal(`<h3 class="m-title">Send Credential</h3>${subHead(sub)}<div class="chips"><button class="${pool?'on':''}" onclick="setSendMode('pool')">From pool</button><button class="${pool?'':'on'}" onclick="setSendMode('manual')">Enter manually</button></div>${body}<div class="m-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-brand" id="cf-btn" onclick="confirmSend()" ${pool&&!p.cred?'disabled':''}>Confirm &amp; Send</button></div>`);
+}
+function setSendMode(m){ pendingSend.mode=m; renderSend(C.subs.find(x=>x.id===pendingSend.subId)); }
+function anotherCred(){ pickCred(); renderSend(C.subs.find(x=>x.id===pendingSend.subId)); }
+async function confirmSend(){
+  const p=pendingSend; if(!p) return; let email,password,credId=null;
+  if(p.mode==='pool'){ if(!p.cred) return; email=p.cred.email; password=p.cred.password; credId=p.cred.id; }
+  else { email=($('mn-e').value||'').trim(); password=($('mn-p').value||'').trim(); if(!email||!password){ toast('Enter email and password'); return; } }
+  $('cf-btn').disabled=true; $('cf-btn').textContent='Saving...';
+  try{
+    const b=db.batch();
+    b.update(db.collection('submissions').doc(p.subId),{status:'sent',sentEmail:email,sentPassword:password,sentAt:TS(),sentCredentialId:credId||''});
+    if(credId){ b.update(db.collection('credentials').doc(credId),{used:true,usedAt:TS(),usedForSubmission:p.subId}); b.set(db.collection('credQueue').doc(credId),{used:true,claimedBy:'admin',subId:p.subId,claimedAt:TS()},{merge:true}); }
+    await b.commit(); closeModal(); toast('✅ Sent to the member'); C.creds=null; await Promise.all([loadSubs(),loadCreds()]);
+  }catch(e){ console.error(e); toast('Error: '+e.message); $('cf-btn').disabled=false; $('cf-btn').textContent='Confirm & Send'; }
+}
+function viewSent(id){
+  const s=C.subs.find(x=>x.id===id); if(!s) return;
+  openModal(`<h3 class="m-title">Sent Credential</h3>${subHead(s)}<div class="cr-box cr-box-sent"><div class="cr-lbl">Credential sent</div><div class="cr-row"><span class="cr-k">Email</span><span class="cr-v">${esc(s.sentEmail)}</span><button class="copy-btn" onclick="copy('${esc(s.sentEmail)}',this)">Copy</button></div><div class="cr-row"><span class="cr-k">Password</span><span class="cr-v">${esc(s.sentPassword)}</span><button class="copy-btn" onclick="copy('${esc(s.sentPassword)}',this)">Copy</button></div></div><p class="note">Sent on: ${dstr(s.sentAt)}</p><div class="m-foot"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ===== keys ===== */
+async function loadKeys(){ try{ const s=await db.collection('keys').orderBy('createdAt','desc').limit(200).get(); C.keys=s.docs.map(d=>({id:d.id,...d.data()})); renderKeys(); }catch(e){ console.error(e); toast('Could not load keys'); } }
+function renderKeys(){
+  const l=C.keys||[]; const free=l.filter(k=>!k.usedBy&&!k.revoked).length; $('st-key').textContent=free;
+  $('k-wrap').style.display=l.length?'':'none'; $('k-count').textContent=free+' free · '+(l.length-free)+' used/revoked';
+  $('k-list').innerHTML=l.map(k=>{ const used=!!k.usedBy; const b=k.revoked?['b-err','Revoked']:used?['b-grey','Used']:['b-ok','Free'];
+    return `<div class="cl-item"><div style="flex:1;min-width:200px"><div class="mono keyc">${esc(k.id)}</div><div class="note" style="margin:2px 0 0">${esc(k.name)} · ${fmt(k.days)}d · limit ${fmt(k.limit)} · ৳${fmt(k.price)}${used?' · user '+esc(k.usedUserId||''):''}</div></div><span class="badge ${b[0]}">${b[1]}</span><button class="copy-btn" onclick="copy('${esc(k.id)}',this)">Copy</button>${!used&&!k.revoked?`<button class="btn btn-ghost btn-sm" onclick="revokeKey('${esc(k.id)}')">Revoke</button>`:''}${!used?`<button class="btn btn-err btn-sm" onclick="delKey('${esc(k.id)}')">✕</button>`:''}</div>`; }).join('');
+}
+$('k-gen').onclick=async()=>{
+  const name=$('k-name').value.trim(), days=parseInt($('k-days').value,10), limit=parseInt($('k-limit').value,10), price=Number($('k-price').value), qty=parseInt($('k-qty').value,10);
+  if(!name||!(days>0)||!(limit>0)||!(price>=0)||!(qty>=1&&qty<=100)){ toast('Fill plan name, days, limit, price and quantity (1-100)'); return; }
+  $('k-gen').disabled=true; $('k-gen').textContent='Generating...';
+  try{
+    const codes=Array.from({length:qty},()=>genKey(22)), b=db.batch();
+    codes.forEach(c=>b.set(db.collection('keys').doc(c),{name,days,limit,price,createdAt:TS(),usedBy:null,source:'admin',revoked:false}));
+    await b.commit(); $('k-outta').value=codes.join('\n'); $('k-out').style.display=''; toast('✅ '+qty+' key(s) created'); loadKeys();
+  }catch(e){ console.error(e); toast('Error: '+e.message); }
+  $('k-gen').disabled=false; $('k-gen').textContent='Generate keys';
+};
+$('k-copyall').onclick=function(){ copy($('k-outta').value,this); };
+async function revokeKey(id){ if(!confirm('Revoke this key? It can no longer be activated.')) return; try{ await db.collection('keys').doc(id).update({revoked:true}); toast('Revoked'); loadKeys(); }catch(e){ toast('Error: '+e.message); } }
+async function delKey(id){ if(!confirm('Delete this key?')) return; try{ await db.collection('keys').doc(id).delete(); toast('Deleted'); loadKeys(); }catch(e){ toast('Error: '+e.message); } }
+
+/* ===== packages ===== */
+async function loadPkgs(){ try{ const s=await db.collection('packages').get(); C.pkgs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.sort||0)-(b.sort||0)); renderPkgs(); }catch(e){ console.error(e); toast('Could not load packages'); } }
+function renderPkgs(){
+  const l=C.pkgs||[]; $('pk-wrap').style.display=l.length?'':'none'; $('pk-count').textContent=l.length+' package'+(l.length===1?'':'s');
+  $('pk-list').innerHTML=l.map(p=>`<div class="cl-item"><div style="flex:1;min-width:160px"><b>${esc(p.name)}</b><div class="note" style="margin:2px 0 0">${fmt(p.days)} days · limit ${fmt(p.limit)} · ৳${fmt(p.price)} · sort ${p.sort||0}</div></div><span class="badge ${p.active?'b-ok':'b-grey'}">${p.active?'Visible':'Hidden'}</span><button class="btn btn-ghost btn-sm" onclick="editPkg('${p.id}')">Edit</button><button class="btn btn-err btn-sm" onclick="delPkg('${p.id}')">✕</button></div>`).join('');
+}
+function resetPkg(){ ['pk-id','pk-name','pk-days','pk-limit','pk-price'].forEach(i=>$(i).value=''); $('pk-sort').value=1; $('pk-active').checked=true; $('pk-title').textContent='Add Key Package'; }
+$('pk-reset').onclick=resetPkg;
+function editPkg(id){ const p=C.pkgs.find(x=>x.id===id); if(!p) return; $('pk-id').value=id; $('pk-name').value=p.name; $('pk-days').value=p.days; $('pk-limit').value=p.limit; $('pk-price').value=p.price; $('pk-sort').value=p.sort||0; $('pk-active').checked=!!p.active; $('pk-title').textContent='Edit Package'; window.scrollTo({top:0,behavior:'smooth'}); }
+$('pk-save').onclick=async()=>{
+  const name=$('pk-name').value.trim(), days=parseInt($('pk-days').value,10), limit=parseInt($('pk-limit').value,10), price=Number($('pk-price').value), sort=Number($('pk-sort').value)||0, active=$('pk-active').checked, id=$('pk-id').value;
+  if(!name||!(days>0)||!(limit>0)||!(price>=0)){ toast('Fill name, days, limit and price'); return; }
+  $('pk-save').disabled=true;
+  try{ const data={name,days,limit,price,sort,active}; if(id) await db.collection('packages').doc(id).set(data,{merge:true}); else await db.collection('packages').add({...data,createdAt:TS()}); toast('✅ Package saved'); resetPkg(); loadPkgs(); }
+  catch(e){ toast('Error: '+e.message); } $('pk-save').disabled=false;
+};
+async function delPkg(id){ if(!confirm('Delete this package?')) return; try{ await db.collection('packages').doc(id).delete(); toast('Deleted'); loadPkgs(); }catch(e){ toast('Error: '+e.message); } }
+
+/* ===== users ===== */
+async function loadUsers(){ $('u-list').innerHTML='<div class="empty"><div class="ei">⏳</div>Loading...</div>'; try{ const s=await db.collection('users').orderBy('createdAt','desc').limit(200).get(); C.users=s.docs.map(d=>({id:d.id,...d.data()})); renderUsers(); }catch(e){ loadErr('u-list',e); } }
+$('u-q').addEventListener('input',renderUsers);
+function renderUsers(){
+  const q=($('u-q').value||'').trim().toLowerCase(); const l=(C.users||[]).filter(u=>!q||[u.userId,u.name,u.email].some(x=>String(x||'').toLowerCase().includes(q)));
+  if(!l.length){ $('u-list').innerHTML='<div class="empty"><div class="ei">👥</div>No users.</div>'; return; }
+  $('u-list').innerHTML=l.map(u=>{ const exp=tms(u.activatedAt)+Number(u.days||0)*DAY, act=u.active&&Date.now()<exp, left=Math.max(0,Math.ceil((exp-Date.now())/DAY));
+    const b=!u.active?['b-grey','Inactive']:act?['b-ok','Active']:['b-warn','Expired'];
+    return `<div class="sc"><div class="sc-top"><div class="sc-meta"><div class="sc-uid">${esc(u.name)} · ${esc(u.userId)}</div><div class="sc-name">${esc(u.email)}</div><div class="sc-time">Joined ${dstr(u.createdAt)}</div></div><span class="badge ${b[0]}">${b[1]}</span></div>
+    ${u.plan?`<div style="margin-top:8px"><div class="kv"><span>Plan</span><b>${esc(u.plan)}</b></div><div class="kv"><span>Time left</span><b>${act?left+' day(s)':'—'}</b></div><div class="kv"><span>Recoveries</span><b>${fmt(u.used)} / ${fmt(u.limit)}</b></div></div>`:''}
+    <div class="sc-foot">${u.plan?`<button class="btn btn-ghost btn-sm" onclick="userAdj('${u.id}','days',7)">+7 days</button><button class="btn btn-ghost btn-sm" onclick="userAdj('${u.id}','limit',10)">+10 limit</button>`:''}${u.active?`<button class="btn btn-err btn-sm" onclick="userSet('${u.id}',false)">Block</button>`:(u.plan?`<button class="btn btn-ok btn-sm" onclick="userSet('${u.id}',true)">Restore</button>`:'')}</div></div>`; }).join('');
+}
+async function userAdj(id,f,n){ const u=C.users.find(x=>x.id===id); try{ await db.collection('users').doc(id).update({[f]:Number(u[f]||0)+n}); u[f]=Number(u[f]||0)+n; toast('Updated'); renderUsers(); }catch(e){ toast('Error: '+e.message); } }
+async function userSet(id,on){ if(!confirm(on?'Restore this account?':'Block this account? They will see the Active Key screen.')) return; try{ await db.collection('users').doc(id).update({active:on}); C.users.find(x=>x.id===id).active=on; toast(on?'Restored':'Blocked'); renderUsers(); }catch(e){ toast('Error: '+e.message); } }
+
+/* ===== credentials ===== */
+async function loadCreds(){ try{ const s=await db.collection('credentials').orderBy('addedAt','desc').limit(500).get(); C.creds=s.docs.map(d=>({id:d.id,...d.data()})); renderCreds(); }catch(e){ console.error(e); } }
+function renderCreds(){
+  const l=C.creds||[], avail=l.filter(c=>!c.used).length; $('st-cred').textContent=avail;
+  $('cl-wrap').style.display=l.length?'':'none'; $('cl-count').textContent=avail+' available · '+(l.length-avail)+' used';
+  $('cl-list').innerHTML=l.map(c=>`<div class="cl-item"><div class="cl-email">${esc(c.email)}</div><span class="badge ${c.used?'b-grey':'b-ok'}">${c.used?'Used':'OK'}</span><button class="btn btn-err btn-sm" onclick="delCred('${c.id}')">✕</button></div>`).join('');
+}
+$('c-single-btn').onclick=async()=>{ const email=$('c-email').value.trim(), pass=$('c-pass').value.trim(); if(!email||!pass){ toast('Enter email and password'); return; } $('c-single-btn').disabled=true; try{ const ref=db.collection('credentials').doc(), b=db.batch(); b.set(ref,{email,password:pass,used:false,addedAt:TS()}); b.set(db.collection('credQueue').doc(ref.id),{used:false,addedAt:TS()}); await b.commit(); $('c-email').value=''; $('c-pass').value=''; toast('✅ Credential added'); loadCreds(); }catch(e){ toast('Error: '+e.message); } $('c-single-btn').disabled=false; };
+$('c-bulk-btn').onclick=async()=>{
+  const lines=$('c-bulk').value.trim().split('\n').map(l=>l.trim()).filter(Boolean), parsed=[];
+  for(const line of lines){ const i=line.indexOf(':'); if(i<1) continue; const email=line.slice(0,i).trim(), password=line.slice(i+1).trim(); if(email&&password) parsed.push({email,password}); }
+  if(!parsed.length){ toast('No valid lines. Use email:password'); return; }
+  $('c-bulk-btn').disabled=true; $('c-bulk-btn').textContent='Adding '+parsed.length+'...';
+  try{ for(let i=0;i<parsed.length;i+=200){ const b=db.batch(); parsed.slice(i,i+200).forEach(c=>{ const ref=db.collection('credentials').doc(); b.set(ref,{...c,used:false,addedAt:TS()}); b.set(db.collection('credQueue').doc(ref.id),{used:false,addedAt:TS()}); }); await b.commit(); } $('c-bulk').value=''; toast('✅ '+parsed.length+' credentials added'); loadCreds(); }
+  catch(e){ toast('Error: '+e.message); } $('c-bulk-btn').disabled=false; $('c-bulk-btn').textContent='Add All';
+};
+async function delCred(id){ if(!confirm('Delete this credential?')) return; try{ const b=db.batch(); b.delete(db.collection('credentials').doc(id)); b.delete(db.collection('credQueue').doc(id)); await b.commit(); toast('Deleted'); loadCreds(); }catch(e){ toast('Error: '+e.message); } }
+$('c-sync').onclick=async()=>{
+  $('c-sync').disabled=true; $('c-sync').textContent='Syncing...';
+  try{
+    if(!C.creds) await loadCreds();
+    const q=await db.collection('credQueue').limit(1000).get(), have=new Set(q.docs.map(d=>d.id));
+    const miss=(C.creds||[]).filter(c=>!c.used&&!have.has(c.id));
+    for(let i=0;i<miss.length;i+=400){ const b=db.batch(); miss.slice(i,i+400).forEach(c=>b.set(db.collection('credQueue').doc(c.id),{used:false,addedAt:TS()})); await b.commit(); }
+    toast('✅ Synced '+miss.length+' credential(s)');
+  }catch(e){ console.error(e); toast('Error: '+e.message); }
+  $('c-sync').disabled=false; $('c-sync').textContent='Sync auto pool';
+};
+
+/* ===== auto random credentials switch ===== */
+$('auto-on').onchange=async function(){
+  const on=this.checked;
+  if(on){ const free=(C.creds||[]).filter(c=>!c.used).length; if(!free && !confirm('The credential pool is empty. New submissions will stay manual until you add credentials. Turn ON anyway?')){ this.checked=false; return; } }
+  try{ await db.collection('settings').doc('app').set({autoRandom:on,updatedAt:TS()},{merge:true}); toast(on?'⚡ Auto delivery ON':'Auto delivery OFF — manual mode'); }
+  catch(e){ this.checked=!on; toast('Error: '+e.message); }
+};
+
+/* ===== settings ===== */
+async function loadSettings(){ try{ const s=await db.collection('settings').doc('app').get(), d=s.exists?s.data():{}; $('s-sup').value=d.supportLink||''; $('s-bk').value=d.bkash||''; $('s-ng').value=d.nagad||''; $('auto-on').checked=!!d.autoRandom; }catch(e){ console.error(e); toast('Could not load settings'); } }
+$('s-save').onclick=async()=>{
+  const supportLink=$('s-sup').value.trim(), bkash=$('s-bk').value.replace(/\D/g,''), nagad=$('s-ng').value.replace(/\D/g,'');
+  if(supportLink && !/^(https?:|mailto:|tel:)/i.test(supportLink)){ toast('Support link must start with https://'); return; }
+  $('s-save').disabled=true;
+  try{ await db.collection('settings').doc('app').set({supportLink,bkash,nagad,updatedAt:TS()},{merge:true}); toast('✅ Settings saved'); }catch(e){ toast('Error: '+e.message); }
+  $('s-save').disabled=false;
+};
+</script>
+</body>
+</html>
